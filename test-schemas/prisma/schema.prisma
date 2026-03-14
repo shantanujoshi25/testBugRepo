@@ -1,0 +1,80 @@
+// Healthcare SaaS Platform - Schema
+// WARNING: This schema is intentionally non-compliant for compliance scanner testing
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  password      String    // Stored as plaintext - no hashing
+  ssn           String    // Social Security Number stored raw
+  dateOfBirth   DateTime
+  ipAddress     String
+  phoneNumber   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  patients      Patient[]
+  payments      Payment[]
+  analytics     Analytics[]
+}
+
+model Patient {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id])
+  firstName       String
+  lastName        String
+  diagnosis       String    // PHI - unencrypted diagnosis text
+  prescription    String    // PHI - medication details in plaintext
+  insuranceId     String    // Insurance identifier stored raw
+  healthStatus    String    // Current health condition
+  allergies       String?   // Medical allergies
+  labResults      String?   // Lab results as raw text
+  mentalHealthNotes String? // Sensitive mental health info
+  geneticData     String?   // Genetic/genomic data in plaintext
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // No soft delete - hard deletes only, no audit trail
+}
+
+model Payment {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id])
+  amount          Float
+  creditCard      String    // Full card number stored in plaintext
+  cvv             String    // CVV stored directly - PCI violation
+  cardExpiry      String    // Card expiration date
+  billingAddress  String    // Full billing address
+  cardholderName  String?
+  routingNumber   String?   // Bank routing number
+  accountNumber   String?   // Bank account number
+  transactionDate DateTime  @default(now())
+
+  // No tokenization, no encryption, no PCI-DSS compliance
+}
+
+model Analytics {
+  id                Int       @id @default(autoincrement())
+  userId            Int
+  user              User      @relation(fields: [userId], references: [id])
+  browsingHistory   String    // Full browsing history stored
+  locationLogs      String    // GPS coordinates / location tracking
+  deviceFingerprint String    // Device fingerprint for tracking
+  searchQueries     String?   // User search history
+  keystrokeDynamics String?   // Keystroke timing patterns
+  sessionRecording  String?   // Full session replay data
+  thirdPartySharing Boolean   @default(true) // Shared with third parties by default
+  collectedAt       DateTime  @default(now())
+
+  // No consent tracking, no retention policy, no anonymization
+}
